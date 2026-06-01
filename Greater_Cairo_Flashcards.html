@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HRLP — Greater Cairo Flashcards</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; }
+
+/* ── Home ── */
+.home { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+.home-header { text-align: center; margin-bottom: 40px; }
+.msf-badge { display: inline-block; background: #e63329; color: #fff; font-weight: 800; font-size: 16px; letter-spacing: 2px; padding: 4px 12px; border-radius: 4px; margin-bottom: 12px; }
+.home-header h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+.home-header p { color: #94a3b8; font-size: 14px; }
+.deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.deck-card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 24px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+.deck-card:hover { transform: translateY(-3px); border-color: #475569; background: #243044; }
+.deck-card .deck-icon { font-size: 32px; margin-bottom: 12px; }
+.deck-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+.deck-card .deck-count { font-size: 12px; color: #64748b; }
+.deck-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; }
+
+/* ── Mode Select ── */
+.mode-screen { max-width: 500px; margin: 0 auto; padding: 40px 20px; }
+.back-btn { background: none; border: none; color: #64748b; cursor: pointer; font-size: 14px; margin-bottom: 24px; padding: 0; display: flex; align-items: center; gap: 6px; }
+.back-btn:hover { color: #94a3b8; }
+.mode-screen h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+.mode-screen .sub { color: #64748b; font-size: 13px; margin-bottom: 32px; }
+.mode-btn { display: block; width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px 24px; text-align: left; cursor: pointer; margin-bottom: 12px; transition: all 0.2s; color: #f1f5f9; }
+.mode-btn:hover { border-color: #475569; background: #243044; }
+.mode-btn h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.mode-btn p { font-size: 13px; color: #64748b; line-height: 1.5; }
+.mode-tag { display: inline-block; background: #0f172a; border-radius: 99px; padding: 2px 10px; font-size: 11px; font-weight: 600; margin-bottom: 8px; }
+
+/* ── Study Screen ── */
+.study-screen { max-width: 680px; margin: 0 auto; padding: 20px; }
+.study-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.progress-label { font-size: 13px; color: #64748b; }
+.progress-wrap { background: #1e293b; border-radius: 99px; height: 6px; margin-bottom: 24px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+.batch-info { text-align: center; font-size: 12px; color: #64748b; margin-bottom: 16px; }
+.batch-info span { background: #1e293b; border-radius: 99px; padding: 3px 12px; }
+.round-badge { display: inline-flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 99px; padding: 4px 14px; font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+.round-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── Flashcard ── */
+.card-scene { perspective: 1200px; height: 340px; margin-bottom: 24px; cursor: pointer; }
+.card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,0,.2,1); }
+.card-inner.flipped { transform: rotateY(180deg); }
+.card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; padding: 28px 32px; }
+.card-front { background: #1e293b; border: 1px solid #334155; }
+.card-back  { background: #1a2740; border: 1px solid #2a3f60; transform: rotateY(180deg); }
+.card-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #475569; margin-bottom: 14px; }
+.card-back .card-label { color: #3b6ea5; }
+.card-text { font-size: 17px; font-weight: 600; line-height: 1.6; flex: 1; display: flex; align-items: center; }
+.card-hint { font-size: 12px; color: #334155; text-align: center; margin-top: 10px; }
+.card-back .card-text { font-size: 15px; font-weight: 400; color: #cbd5e1; line-height: 1.7; align-items: flex-start; overflow-y: auto; }
+.answer-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.answer-btns.visible { opacity: 1; pointer-events: all; }
+.ans-btn { border: none; border-radius: 12px; padding: 15px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.ans-btn.correct { background: #14532d; color: #86efac; border: 1px solid #166534; }
+.ans-btn.correct:hover { background: #166534; }
+.ans-btn.wrong   { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+.ans-btn.wrong:hover   { background: #7f1d1d; }
+
+/* ── Complete ── */
+.complete-screen { max-width: 500px; margin: 0 auto; padding: 60px 20px; text-align: center; }
+.complete-screen .big-icon { font-size: 64px; margin-bottom: 20px; }
+.complete-screen h2 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.complete-screen p { color: #64748b; font-size: 15px; margin-bottom: 8px; }
+.score { font-size: 48px; font-weight: 800; color: #22c55e; margin: 16px 0; }
+.score-sub { font-size: 14px; color: #64748b; margin-bottom: 32px; }
+.complete-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.btn-primary   { background: #e63329; color: #fff; border: none; border-radius: 10px; padding: 14px 28px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+.btn-primary:hover { background: #c0302a; }
+.btn-secondary { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 10px; padding: 14px 28px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+.btn-secondary:hover { background: #243044; }
+
+/* ── Quiz Screen ── */
+.quiz-screen { max-width: 680px; margin: 0 auto; padding: 20px; }
+.quiz-question { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 28px 32px; margin-bottom: 20px; min-height: 140px; display: flex; flex-direction: column; }
+.quiz-q-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #475569; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.quiz-type-badge { background: #0f172a; border-radius: 99px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
+.quiz-question h3 { font-size: 17px; font-weight: 600; line-height: 1.6; color: #f1f5f9; }
+
+/* MC options */
+.mc-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mc-btn { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; text-align: left; font-size: 13px; line-height: 1.5; color: #cbd5e1; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.mc-btn:hover:not(:disabled) { border-color: #475569; background: #243044; color: #f1f5f9; }
+.mc-btn.correct-choice { background: #14532d; border-color: #166534; color: #86efac; }
+.mc-btn.wrong-choice   { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+.mc-btn:disabled { cursor: default; }
+
+/* Write input */
+.write-area { width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.6; color: #f1f5f9; font-family: inherit; resize: vertical; min-height: 100px; outline: none; transition: border-color 0.15s; }
+.write-area:focus { border-color: #3b82f6; }
+.write-area::placeholder { color: #334155; }
+.write-submit { margin-top: 10px; background: #1d4ed8; color: #fff; border: none; border-radius: 10px; padding: 12px 28px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+.write-submit:hover { background: #1e40af; }
+.write-submit:disabled { background: #1e293b; color: #475569; cursor: default; }
+
+/* Feedback box */
+.feedback-box { background: #0d1929; border: 1px solid #2a3f60; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+.feedback-box.correct-fb { border-color: #166534; background: #0a1f12; }
+.feedback-box.wrong-fb   { border-color: #7f1d1d; background: #1a0a0a; }
+.feedback-box.reveal-fb  { border-color: #d97706; background: #1a1200; }
+.feedback-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.feedback-label.correct-fb { color: #22c55e; }
+.feedback-label.wrong-fb   { color: #f87171; }
+.feedback-label.reveal-fb  { color: #fbbf24; }
+.feedback-text { font-size: 14px; color: #94a3b8; line-height: 1.7; }
+.next-btn { width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; font-size: 14px; font-weight: 700; color: #f1f5f9; cursor: pointer; transition: all 0.15s; }
+.next-btn:hover { background: #243044; border-color: #475569; }
+.self-assess { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.write-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 10px; align-items: start; }
+.dont-know-btn { background: #1e293b; border: 1px solid #475569; color: #64748b; border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; font-family: inherit; }
+.dont-know-btn:hover { border-color: #d97706; color: #fbbf24; background: #1a1200; }
+.mc-dont-know { display: block; width: 100%; background: none; border: none; color: #475569; font-size: 12px; cursor: pointer; padding: 10px; font-family: inherit; transition: color 0.15s; margin-top: 4px; }
+.mc-dont-know:hover { color: #fbbf24; }
+.auto-bar-wrap { background: #1e293b; border-radius: 99px; height: 4px; margin-bottom: 12px; overflow: hidden; }
+.auto-bar { height: 100%; background: #d97706; border-radius: 99px; animation: drain var(--dur) linear forwards; }
+@keyframes drain { from { width: 100%; } to { width: 0%; } }
+
+/* ── List View ── */
+.list-view { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+.list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.list-header-left { display: flex; align-items: center; gap: 16px; }
+.save-status { font-size: 11px; color: #22c55e; opacity: 0; transition: opacity 0.4s; }
+.save-status.show { opacity: 1; }
+.add-card-btn { background: #1e293b; border: 1px dashed #475569; color: #94a3b8; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.add-card-btn:hover { border-color: #94a3b8; color: #f1f5f9; }
+.reset-btn { background: none; border: 1px solid #334155; color: #64748b; border-radius: 8px; padding: 8px 14px; font-size: 12px; cursor: pointer; }
+.reset-btn:hover { border-color: #7f1d1d; color: #fca5a5; }
+.list-table { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow: hidden; }
+.list-col-header { display: grid; grid-template-columns: 36px 1fr 1fr 36px; background: #0f172a; padding: 10px 14px; border-bottom: 1px solid #334155; }
+.list-col-header span { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #475569; }
+.list-row { display: grid; grid-template-columns: 36px 1fr 1fr 36px; border-bottom: 1px solid #1a2535; align-items: stretch; }
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: #1a2535; }
+.list-num { display: flex; align-items: flex-start; justify-content: center; padding: 16px 0; font-size: 11px; color: #334155; font-weight: 600; }
+.list-cell { padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #cbd5e1; outline: none; min-height: 52px; border-right: 1px solid #1a2535; }
+.list-cell:focus { background: #0d1929; color: #f1f5f9; box-shadow: inset 0 0 0 2px #1d4ed840; }
+.list-cell.q-cell { font-weight: 600; color: #e2e8f0; }
+.list-cell.a-cell { color: #94a3b8; }
+.del-cell { display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; }
+.del-btn { background: none; border: none; color: #334155; font-size: 16px; cursor: pointer; width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.del-btn:hover { background: #450a0a; color: #fca5a5; }
+.list-empty { text-align: center; padding: 40px; color: #475569; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ══════════════════════════════════════════════
+// CARD DATA
+// mode: 'mc' = multiple choice | 'write' = free text input | (none) = standard flip
+// MC cards: options[] array (correct answer is options[0], shuffled at render time)
+// ══════════════════════════════════════════════
+const DECKS = [
+{
+  id: 'cairo', title: 'Cairo: Politics & History', icon: '🏛️', color: '#1d4ed8',
+  cards: [
+    { mode:'mc', q:"Who has governed Egypt since 2014?", a:"El-Sisi was the military chief who led the 2013 coup against Morsi. Constitutional changes extended his term to 6 years; he is expected to stay in power until 2030.", options:["Abdel Fattah el-Sisi","Hosni Mubarak","Mohamed Morsi","Anwar Sadat"] },
+    { mode:'mc', q:"What triggered Egypt's Arab Spring uprising in January 2011?", a:"Mass protests in Tahrir Square demanded the end of Mubarak's 30-year rule. The military forced his resignation in February 2011.", options:["Protests against Mubarak's 30-year rule","Rising food prices only","The death of a policeman","A military coup"] },
+    { mode:'mc', q:"How long did Hosni Mubarak rule Egypt?", a:"Mubarak ruled from 1981 to 2011 — 30 years. His rule was characterised by emergency law, suppression of dissent, and economic inequality.", options:["30 years (1981–2011)","20 years (1970–1990)","12 years (2001–2013)","15 years (1996–2011)"] },
+    { mode:'mc', q:"Who was Mohamed Morsi?", a:"Egypt's first democratically elected president (2012–2013), a Muslim Brotherhood member. He was removed in a military coup led by el-Sisi in July 2013 and died in custody in 2019.", options:["First elected president, Muslim Brotherhood","Military general who led the 2011 uprising","UNHCR representative in Egypt","Prime Minister under Mubarak"] },
+    { mode:'mc', q:"What did the Camp David Accords (1978) achieve?", a:"Egypt became the first Arab country to recognise Israel; Israel withdrew from Sinai. President Sadat was assassinated in 1981 partly because of it.", options:["Egypt recognised Israel; Israel withdrew from Sinai","Egypt and Jordan agreed a ceasefire","Syria and Egypt formed a union","The US brokered a Hamas-Israel deal"] },
+    { mode:'mc', q:"What is the Rafah crossing and why does it matter?", a:"The only land crossing between Gaza and Egypt. Its opening/closing became a major humanitarian issue after October 2023. Egypt hosts ~150–200K Palestinian medical evacuees.", options:["The only land crossing between Gaza and Egypt","A checkpoint on the Egypt-Sudan border","Egypt's main border crossing with Libya","A Nile crossing point near Cairo"] },
+    { mode:'mc', q:"Who was Anwar Sadat and how did he die?", a:"Egyptian president 1970–1981. Made peace with Israel (Camp David 1978), expelled Soviet advisors, and pivoted toward the West. Assassinated by Islamist army officers in 1981.", options:["President 1970–81, assassinated for Camp David peace deal","President 1956–70, died of natural causes","Military general killed in the 1967 war","Prime Minister who signed the NGO Law"] },
+    { mode:'mc', q:"Who was Gamal Abdel Nasser?", a:"President 1956–1970. Pan-Arab nationalist who nationalised the Suez Canal in 1956 and led Egypt through the 1967 Six-Day War defeat against Israel.", options:["Pan-Arab nationalist, nationalised Suez Canal 1956","Islamist president removed in 2013","Military general who made peace with Israel","President who launched Egypt's democratic transition"] },
+    { mode:'mc', q:"What happened to Egypt in the 1967 Six-Day War?", a:"Egypt suffered a devastating defeat and Israel captured the Sinai Peninsula. Egypt regained Sinai through the 1973 Yom Kippur War and the subsequent Camp David Accords.", options:["Devastating defeat; Israel captured Sinai","Egypt won and captured Jerusalem","Egypt and Israel signed a ceasefire without fighting","Egypt lost access to the Suez Canal permanently"] },
+    { mode:'mc', q:"What was Egypt's relationship with the Soviet Union?", a:"Egypt was a Soviet ally under Nasser. Sadat expelled Soviet advisors in 1972 and pivoted to the US. Egypt now relies on ~$1.3B/year in US military aid.", options:["Soviet ally under Nasser; Sadat expelled Soviets in 1972","Allied since 1952, relationship unbroken today","Never an ally; Egypt was always pro-Western","Soviet ally until 1990 when the USSR collapsed"] },
+    { mode:'mc', q:"What were the main demands of the 2011 Tahrir Square protesters?", a:"'Bread, freedom, social justice' — end to Mubarak's rule, lifting of emergency law, free elections, and accountability for police violence.", options:["End Mubarak's rule, free elections, social justice","An Islamic state under Sharia law","Stronger ties with the US and Israel","A military-led transition with no elections"] },
+    { mode:'mc', q:"What triggered the massive Sudanese refugee wave to Egypt from 2023?", a:"The conflict between the Sudanese Armed Forces (SAF) and Rapid Support Forces (RSF) from April 2023 triggered one of the world's fastest-growing displacement crises.", options:["SAF vs RSF conflict from April 2023","2023 Nile flooding in Sudan","Ethiopian dam dispute causing famine","UN sanctions on Sudan"] },
+    { mode:'write', q:"What is Egypt's 2019 NGO Law and what does it mean for MSF?", a:"INGOs must operate through licensed local Egyptian partners under ministerial oversight. MSF cannot directly operate, import drugs, or hire staff. Each service type needs a separate license." },
+    { mode:'write', q:"What is Egypt's Law 164 (December 2024) and its impact on refugees?", a:"Shifted refugee registration from UNHCR to a government committee. Criminalises irregular entry, introduces strict deadlines, no clear appeal process. Creates major legal uncertainty for Sudanese refugees." },
+    { mode:'write', q:"What are the main human rights concerns under el-Sisi?", a:"Suppression of opposition, journalists, and civil society; mass trials; enforced disappearances; emergency law; restrictions on NGOs and foreign funding; LGBTQ+ persecution." },
+    { mode:'write', q:"Why is Egypt geopolitically significant?", a:"Largest Arab nation by population. Controls the Suez Canal (~12–15% of global trade). Borders Sudan, Libya, Gaza/Israel. Key mediator in Gaza conflicts. Hosts 9–10 million migrants." },
+    { mode:'write', q:"How has Egypt's economic crisis affected humanitarian response?", a:"Severe inflation, currency depreciation, and reduced foreign reserves have strained public services. Global funding shortfalls forced NGOs and UN agencies to cut services significantly from 2024–25." },
+    { mode:'mc', q:"What role did Al-Azhar play under el-Sisi?", a:"El-Sisi consistently sought Al-Azhar's religious endorsement to legitimise his government. Al-Azhar is the world's leading Sunni institution, based in Cairo since 970 AD.", options:["El-Sisi sought its endorsement to legitimise his rule","Al-Azhar led opposition to el-Sisi","Al-Azhar was banned under el-Sisi","Al-Azhar called for Morsi's reinstatement"] },
+    { mode:'mc', q:"What is the Suez Canal?", a:"A 193km waterway connecting the Mediterranean to the Red Sea. ~12–15% of global trade passes through it. Egypt earns billions in transit fees. Nationalised by Nasser in 1956.", options:["193km waterway carrying ~15% of global trade","A dam on the Nile controlling flood water","Egypt's main oil pipeline to Europe","A canal linking the Red Sea to the Persian Gulf"] },
+    { mode:'write', q:"What is the GERD dispute and why does Egypt care?", a:"Ethiopia is building the Grand Ethiopian Renaissance Dam on the Blue Nile. Egypt considers it existential — 95% of Egypt's water supply depends on the Nile. A major ongoing tension between Egypt, Sudan, and Ethiopia." },
+    { mode:'write', q:"What risks do undocumented migrants face from checkpoints in Cairo?", a:"Risk of arrest, detention, and deportation at any police checkpoint. Post-2024 Law 164, irregular entry is criminalised. Documented cases exist of patients detained upon hospital discharge and deported." },
+    { mode:'write', q:"What is the current situation of Palestinians in Egypt post-October 2023?", a:"Egypt hosts ~150–200K Palestinian medical evacuees via WHO/MOH, plus those who crossed irregularly with no formal protection. MSF runs a dedicated Palestinian OPD. Trauma, war injuries, and post-surgical follow-up predominate." },
+    { mode:'mc', q:"What is the Muslim Brotherhood?", a:"A Sunni Islamist movement founded in Egypt in 1928. After Morsi's removal in 2013, it was designated a terrorist organisation by the Egyptian government.", options:["Sunni Islamist movement, founded Egypt 1928, now banned","A Shia political party supported by Iran","A pan-African refugee support network","The political wing of the Egyptian military"] },
+    { mode:'write', q:"What social conditions do Sudanese refugees face in Cairo?", a:"Precarious legal status, overcrowded housing (>60% of income on rent), informal underpaid work, discrimination, xenophobia, limited healthcare and education access, and constant deportation risk." },
+    { mode:'write', q:"What is Egypt's Universal Health Insurance (UHI) and what are its limits for migrants?", a:"Launched 2019 as pilot in 5 governorates; full rollout planned by 2032. Theoretically includes non-nationals but migrants face documentation barriers, user fees, and discrimination in practice." }
+  ]
+},
+{
+  id: 'islam', title: 'Islam & Egyptian Islamic Culture', icon: '☪️', color: '#7c3aed',
+  cards: [
+    { mode:'mc', q:"What are the Five Pillars of Islam?", a:"The five core obligations for all Muslims: Shahada (declaration of faith), Salah (5 daily prayers), Zakat (2.5% charitable giving), Sawm (Ramadan fasting), and Hajj (pilgrimage to Mecca if able).", options:["Shahada, Salah, Zakat, Sawm, Hajj","Quran, Prayer, Fasting, Charity, War","Faith, Prayer, Pilgrimage, Charity, Jihad","Salah, Zakat, Ramadan, Mosque, Hajj"] },
+    { mode:'mc', q:"What is the key difference between Sunni and Shia Islam?", a:"Sunni believe the community chooses the caliph. Shia believe leadership should pass through Ali, Muhammad's cousin. Egypt and Sudan are majority Sunni.", options:["Sunni = community chooses caliph; Shia = must be Ali's lineage","Sunni are in Iran; Shia are in Egypt","Sunni follow the Quran; Shia follow only the Hadith","There is no significant difference in practice"] },
+    { mode:'mc', q:"What are the five daily Islamic prayer times?", a:"Fajr (dawn), Dhuhr (midday), Asr (afternoon), Maghrib (sunset), and Isha (night). Clinics should accommodate prayer breaks; ideally have a prayer space.", options:["Fajr, Dhuhr, Asr, Maghrib, Isha","Morning, Midday, Afternoon, Evening, Night","Fajr, Zuhr, Qasr, Iftar, Tarawih","Dawn, Noon, Sunset, Midnight, Pre-dawn"] },
+    { mode:'write', q:"How does Ramadan affect T1DM patients and what is the Islamic ruling?", a:"Fasting from dawn to sunset risks hypoglycaemia and DKA. Those who are ill are exempt from fasting under Islamic law — patients must be educated about this religious permission to avoid dangerous adherence to fasting." },
+    { mode:'write', q:"What is the cultural role of family in Egyptian medical decision-making?", a:"Family, especially male elders, are often central to decisions for women. Patient consent remains paramount, but involving family respectfully can improve adherence. Women may not disclose SV without a private consultation." },
+    { mode:'write', q:"How does Islamic culture view mental health — and how should MSF respond?", a:"Significant stigma — illness may be attributed to spiritual weakness or possession. Avoid 'mental health' terminology; use 'stress support' or 'wellbeing'. Community-based approaches are more acceptable than clinical settings." },
+    { mode:'mc', q:"What is the Islamic theological view on sexual violence?", a:"SV is a grave sin by the perpetrator; the victim bears no shame in Islamic teaching. In practice, cultural stigma often contradicts this, and family pressure to stay silent is a major barrier.", options:["Perpetrator is sinful; victim bears no shame","Victim shares responsibility if unmarried","SV is not addressed in Islamic teaching","Both parties are considered equally responsible"] },
+    { mode:'write', q:"What does Islamic modesty mean for clinical examinations?", a:"Islamic modesty requires covering the body, especially for women. Offer same-gender providers where possible, ensure adequate draping, and use private spaces. This is especially sensitive in SV and gynaecological examinations." },
+    { mode:'mc', q:"What is the Islamic and Egyptian legal position on contraception?", a:"Contraception is generally permitted in Islamic jurisprudence, endorsed by Al-Azhar. However, Egyptian law requires a woman to have her husband's consent to access FP methods — a major practical barrier.", options:["Generally permitted; husband's consent legally required in Egypt","Forbidden in all forms of Islam","Only permitted after the first child","Permitted by Shia, forbidden by Sunni law"] },
+    { mode:'write', q:"What is 'halal' in the context of medications and how should clinicians respond?", a:"Halal means permissible under Islamic law. Some drugs contain porcine gelatin or alcohol, which patients may refuse. Explain medical necessity sensitively and offer alternatives where possible." },
+    { mode:'mc', q:"What are Islamic requirements after a patient's death?", a:"Body should face Mecca; the Shahada should be recited. Burial should happen within 24 hours if possible. Autopsy is discouraged unless legally required. Family must be informed and involved.", options:["Face Mecca, Shahada recited, burial within 24h","Cremation is performed with Quranic reading","Body kept for 3 days before burial","Autopsy is required before Islamic burial"] },
+    { mode:'write', q:"How should 'inshallah' be interpreted in the context of treatment adherence?", a:"'God willing' is an expression of faith, not fatalism. Frame treatment as caring for the body as an 'amanah' (trust from God). Explore practical barriers rather than attributing non-compliance to religion." },
+    { mode:'write', q:"How do Sudanese Islamic practices differ from Egyptian ones?", a:"Sudan has strong Sufi traditions not common in urban Egypt. Cultural practices, dialects, food, and dress differ. Never assume uniformity — ask respectfully and individualise your approach for each patient." },
+    { mode:'mc', q:"What is the prevalence of FGM/C in Egypt?", a:"~87% of women aged 15–49 have undergone FGM/C, though it has been illegal since 2008. Clinically relevant for SV examinations, catheterisation, obstetric care, and painful intercourse.", options:["~87% of women aged 15–49","~20% mainly in rural areas","~50% — similar to global average","It has been eradicated since the 2008 ban"] },
+    { mode:'write', q:"What is the role of the sheikh/imam in refugee communities for MSF?", a:"Trusted religious authority and key entry point for health messaging. Engage sheikhs for T1DM outreach and SV awareness using Islamic framing — duty of care, body as God's trust — to normalise seeking medical help." },
+    { mode:'write', q:"How does Islamic culture approach sexual health topics in clinical settings?", a:"Generally private and taboo, especially for women. SV disclosure requires significant trust. Use female health workers where possible, allow extra consultation time, and use culturally appropriate language. Never rush disclosure." },
+    { mode:'mc', q:"What does Islamic teaching say about seeking medical treatment?", a:"'Allah has not created a disease without a cure' (Hadith). Seeking treatment is a religious obligation — caring for one's body is a duty to God. This framing can counter avoidance of care.", options:["Obligatory — caring for the body is a duty to God","Discouraged — illness is God's will and must be endured","Only permitted if all spiritual remedies have failed","Optional — God alone decides outcomes"] },
+    { mode:'write', q:"What traditional medicine practices do Sudanese patients commonly use?", a:"Herbal remedies, cupping (hijama), spiritual healing (Ruqyah), burning herbs. Ask non-judgementally — these may interact with insulin or other medications, or delay care-seeking." },
+    { mode:'write', q:"Why is food insecurity culturally sensitive in T1DM counselling for Sudanese families?", a:"Food is deeply social; insecurity is shameful. When advising on diet, be sensitive — families may have very limited and unpredictable food options. Focus on harm reduction within their actual reality, not an ideal diet." },
+    { mode:'mc', q:"What is Sufi Islam and where is it strongest?", a:"A mystical branch of Islam emphasising spiritual devotion and love of God. Extremely influential in Sudan — Sufi orders (turuq) have strong community solidarity and can be powerful allies for health outreach.", options:["Mystical Islam; dominant in Sudan via Sufi orders (turuq)","Shia branch of Islam; dominant in Iran","A reformist movement that rejects tradition","A political party in Egypt linked to the Brotherhood"] },
+    { mode:'write', q:"What is the Islamic view of disability and chronic illness — and how does it affect patients?", a:"Illness is a test from Allah, not punishment; patience is rewarded. Community care is a duty. This can be supportive, but social stigma around visible or chronic disease can also be a barrier." },
+    { mode:'write', q:"How does Islamic ethics around confidentiality (hurma) support SV care?", a:"Islamic ethics holds healthcare workers as guardians of secrets — privacy is a religious value. This aligns with MSF's SV confidentiality protocols and can be used to reassure survivors their information will be protected." },
+    { mode:'write', q:"What are Eid al-Fitr and Eid al-Adha — and what are the clinical implications?", a:"Major Islamic holidays affecting clinic attendance. Ensure insulin supply continuity over the holiday. Eid al-Adha involves large communal meals — counsel T1DM patients on glycaemic management in advance." },
+    { mode:'write', q:"What is the cultural concept of 'honour' (sharaf) and how does it affect SV survivors?", a:"SV may be seen as shaming the family, leading to victim-blaming or silencing. Honour-based violence from family is a real risk. Never involve family without explicit survivor consent. Safety assessment is critical." },
+    { mode:'write', q:"How should informed consent be approached with Muslim patients?", a:"Informed consent aligns with Islamic values of autonomy and trust. Explain fully in the patient's language. Offer women private consultations away from family. Never proceed without genuine understanding." }
+  ]
+},
+{
+  id: 'phc', title: 'Primary Healthcare & MSF Egypt', icon: '🏥', color: '#0e7490',
+  cards: [
+    { mode:'mc', q:"What is MSF's core mandate?", a:"Emergency medical care to populations in crisis — conflict, disasters, epidemics, and healthcare exclusion — regardless of nationality, religion, or politics. Impartiality, neutrality, and independence are core principles.", options:["Emergency care to populations in crisis, regardless of politics","Development and long-term health system strengthening","Vaccinations and disease prevention only","Research and advocacy without direct clinical care"] },
+    { mode:'write', q:"Why did MSF have to adopt a partnership model in Egypt?", a:"A standalone MSF clinic in Giza was blocked in 2025 — no government authorisation. Egypt's 2019 NGO Law requires INGOs to work through licensed local partners. The partnership model is the only legally viable way to operate." },
+    { mode:'mc', q:"What are the 3 components of the MSF Greater Cairo project?", a:"1) T1DM care for migrant children under 18 with IBF, 2) Palestinian primary OPD with EWD, 3) SRH/Sexual Violence care with EWD. All inside partner-licensed facilities under MSF medical supervision.", options:["T1DM (IBF), Palestinian OPD (EWD), SV/SRH (EWD)","HIV care, TB treatment, maternity services","Nutrition, vaccination, mental health","Emergency surgery, cholera response, refugee camps"] },
+    { mode:'write', q:"Why is Egypt's healthcare system described as 'fragmented'?", a:"Multiple parallel systems: MoHP public, university hospitals, public insurance (government employees), military healthcare, and Universal Health Insurance pilot. Public system is severely under-resourced; 55–60% of spending is out-of-pocket." },
+    { mode:'write', q:"What is Egypt's UHI and what are its practical limits for migrants?", a:"Launched 2019, pilot in 5 governorates, full rollout by 2032. Theoretically includes non-nationals, but migrants face documentation barriers, user fees, and discrimination. Undocumented migrants have no access." },
+    { mode:'write', q:"What are the main barriers to healthcare access for undocumented migrants?", a:"No UHI access, high out-of-pocket costs, fear of arrest at checkpoints, risk of police reporting from hospitals upon discharge, language barriers, and lack of documentation for booking appointments." },
+    { mode:'write', q:"What is UNHCR registration and why does it matter for healthcare?", a:"Registration grants refugee status and some service access. Only ~10% of migrants are registered. Since Dec 2024 Law 164, registration shifted to a government committee with stricter conditions. Unregistered have almost no formal health access." },
+    { mode:'write', q:"What was Mersal's role in the MSF project handover?", a:"Mersal is an UNHCR-implementing partner providing PHC to registered refugees. They provided the 191-patient T1DM cohort handover to MSF at the start of 2026. From 2026, Mersal focuses on life-saving interventions only." },
+    { mode:'mc', q:"What are the top health conditions affecting refugees in Greater Cairo?", a:"NCDs (diabetes, hypertension — ~40% of migrants), mental health disorders (PTSD, depression), SRH conditions (SV, FP), trauma and war injuries, infectious diseases, and paediatric conditions including T1DM.", options:["NCDs (~40%), mental health, SRH/SV, trauma, paediatrics","Cholera, malaria, acute malnutrition","Tuberculosis and HIV primarily","Obstetric emergencies and newborn care"] },
+    { mode:'mc', q:"What is Egypt's healthcare workforce density?", a:"31–35 combined doctors/nurses/midwives per 10,000 — below the WHO UHC benchmark of 44.5. National shortfall of approximately 100,000–140,000 frontline health workers.", options:["31–35 per 10,000 — below WHO benchmark of 44.5","55 per 10,000 — above WHO benchmark","12 per 10,000 — severe shortage","Equal to WHO benchmark since 2022"] },
+    { mode:'write', q:"What is a 'one-stop shop' model and why does MSF use it for SV care?", a:"All services — medical care, PEP, psychosocial support, social work referrals — provided in one visit at one location. Critical for populations with access barriers who cannot travel to multiple sites or face high stigma." },
+    { mode:'write', q:"What is task-shifting and how does MSF use it in the SV/FP clinic?", a:"Delegating tasks from more to less specialised staff to extend reach. In MSF's FP clinic, counselling is task-shifted to nurses, reducing physician burden and allowing more patients to be seen." },
+    { mode:'write', q:"What is a Health Promoter (HP) in the MSF Egypt context?", a:"Community health worker bridging between MSF/partners and target communities. In Egypt, 11 Sudanese community volunteers serve as HPs — providing health education, case-finding, and outreach. Cannot be contracted under Egyptian law." },
+    { mode:'write', q:"How does psychosocial support (PSS) differ from clinical mental health care?", a:"PSS addresses wellbeing through community activities, peer support, and group sessions — not formal therapy. Lower stigma, culturally more acceptable. Used in MSF's T1DM peer groups and community engagement activities." },
+    { mode:'mc', q:"What is PEP and what is the critical time window?", a:"Post-Exposure Prophylaxis — 28-day antiretroviral course to prevent HIV after potential exposure. Must start within 72 hours, ideally within 1–2 hours. UNFPA is the PEP supplier in Egypt.", options:["ARV course to prevent HIV; must start within 72 hours","Antibiotic course for STI; within 48 hours","Hepatitis B vaccine; within 7 days","Emergency contraception; within 72 hours"] },
+    { mode:'write', q:"What is a sliding fee scale and why does EWD use it?", a:"Fees adjusted based on ability to pay. EWD applies this so the most vulnerable access care free or at reduced cost while others pay market rates. MSF's services within EWD facilities are always free for patients." },
+    { mode:'write', q:"How do police checkpoints affect MSF patient access?", a:"Checkpoints throughout Cairo create major barriers — undocumented migrants risk arrest and deportation at any point. MSF responds with low-visibility outreach, community liaison, mobile clinics, and discreet facility locations." },
+    { mode:'write', q:"What is a MoU and why is it critical for MSF partnerships in Egypt?", a:"Memorandum of Understanding — the formal agreement defining roles, responsibilities, finances, safeguarding, and data protection. Without it, MSF has no formal accountability mechanism over how partners implement MSF protocols." },
+    { mode:'write', q:"What is PSEC in the T1DM programme?", a:"Psycho-Social Education and Counselling — structured education combined with psychosocial support. Helps T1DM patients and families understand the disease, manage it daily, and cope emotionally with a lifelong chronic condition." },
+    { mode:'mc', q:"Which organisation is MSF's key referral partner for SV survivors needing secondary legal support?", a:"Etijah — a local NGO providing a safe space with legal assistance, psychosocial support, protection case management, and shelter for SV survivors beyond the 120-hour emergency window. MoU was pending as of mid-2026.", options:["Etijah — safe space, legal/protection support","UNHCR — life-saving referrals only","UNFPA — PEP supply only","IOM — disability support"] },
+    { mode:'write', q:"Why can MSF not import medicines directly in Egypt?", a:"Egypt's regulations prohibit INGOs from importing or purchasing medicines directly. All drugs must come through a licensed Egyptian partner or MSF-validated private pharmacy chains. This makes partner selection critical." },
+    { mode:'write', q:"What are the differences between mobile and fixed clinic approaches?", a:"Fixed clinic: stable location, builds trust, continuity of care — used for T1DM at IBF. Mobile clinic: reaches patients who cannot travel, reduces checkpoint risk — planned for T1DM Phase 2. Choice depends on patient distribution." },
+    { mode:'mc', q:"What community health approach did MSF use before the partnership model?", a:"From 2024, MSF ran community MH activities: PFA training for NGO/government staff and psychoeducational groups for women, mothers, and adolescents. This was stopped in 2025 when the standalone Giza clinic was blocked.", options:["Community MH activities: PFA training, psychoeducational groups","Mass vaccination campaigns in refugee communities","Food distribution and nutrition screening","School health programmes in Egyptian state schools"] },
+    { mode:'write', q:"What is IOM's role in relation to the MSF Egypt project?", a:"IOM provides referrals for patients with disabilities, secondary care coverage support, direct assistance (shelter, financial, legal), ANC awareness, and mental health support. A key referral partner for complex cases." },
+    { mode:'write', q:"What does the MSF partnership framework require of IBF and EWD?", a:"Licensed facility use, MSF protocol implementation, contracted implementing staff, validated local procurement, MSF supervision rights, safeguarding obligations, and data protection compliance. Both partners due for re-evaluation in Q2 2026." }
+  ]
+},
+{
+  id: 'sv', title: 'Sexual Violence & SRH', icon: '🛡️', color: '#e63329',
+  cards: [
+    { mode:'write', q:"How is Sexual Violence (SV) defined in humanitarian settings?", a:"Any sexual act, attempt, or act directed against a person's sexuality using coercion, by any person regardless of relationship. Includes rape, sexual assault, harassment, trafficking, and FGM." },
+    { mode:'mc', q:"What is the 72-hour window in SV care and why does it matter?", a:"The maximum time for full effectiveness of PEP (HIV prophylaxis) and emergency contraception. PEP must start within 72 hours — ideally within 1–2 hours. Emergency contraception pill works up to 120 hours.", options:["Max time for PEP and emergency contraception to be fully effective","The window for legal evidence collection only","Time limit for reporting SV to authorities","The period during which trauma counselling must start"] },
+    { mode:'write', q:"How does SGBV differ from Sexual Violence (SV)?", a:"SGBV is broader — includes domestic violence, forced marriage, denial of resources, psychological abuse, and FGM, plus SV. All SGBV is gender-based; not all SGBV involves sexual acts." },
+    { mode:'write', q:"What is a survivor-centred approach?", a:"Prioritising the survivor's needs, wishes, and safety at every step. Principles: respect, non-discrimination, confidentiality, safety, and informed consent throughout. The survivor guides all decisions." },
+    { mode:'mc', q:"What STI prophylaxis is given to all SV survivors as standard care?", a:"Ceftriaxone (gonorrhoea), Azithromycin (chlamydia/syphilis), Metronidazole (BV/trichomoniasis). Plus HIV baseline testing, Hepatitis B immunity check, and Hep B vaccination if not immune.", options:["Ceftriaxone + Azithromycin + Metronidazole","Antibiotics only if symptomatic","Only PEP — no other prophylaxis needed","Doxycycline monotherapy for all STIs"] },
+    { mode:'mc', q:"What is Psychosocial First Aid (PFA) and what are its three core actions?", a:"An evidence-based approach to support people in acute distress. NOT therapy or debriefing. Core actions: Look (assess needs), Listen (non-judgementally), Link (to services).", options:["Look (assess), Listen (non-judgementally), Link (to services)","Diagnose, Prescribe, Follow-up","Listen, Record, Report","Stabilise, Sedate, Refer"] },
+    { mode:'write', q:"What are the main barriers to SV disclosure for refugee women in Cairo?", a:"Fear of stigma and community judgment, fear of police and deportation (undocumented), shame and self-blame, lack of trust in the system, language barriers, and fear of husband's or family's reaction." },
+    { mode:'mc', q:"What is the clinical significance of FGM/C for SV care?", a:"~87% of women in Egypt have undergone FGM/C. Affects: anatomical presentation during examination, catheterisation, risk of injury from SV, obstetric complications. Type must be assessed at examination.", options:["Affects anatomy, examination, SV injury risk, and obstetric care","Only relevant for obstetric care, not SV","Has no clinical impact if the procedure was years ago","Affects only urological function"] },
+    { mode:'mc', q:"What is a 'red case' versus a 'yellow case' in SV triage?", a:"Red: high HIV risk (vaginal/anal penetration without condom within 72 hours) — PEP required. Yellow: lower HIV risk (other sexual acts, or >72 hours) — no PEP, but all other care still provided.", options:["Red = PEP required (penetration <72h); Yellow = no PEP needed","Red = requires hospitalisation; Yellow = outpatient","Red = adult; Yellow = under-18 patient","Red = disclosed to police; Yellow = confidential only"] },
+    { mode:'write', q:"What are signs of acute stress reaction after SV and how should you respond?", a:"Dissociation, trembling, hyperventilation, emotional numbing, uncontrolled crying, or inability to speak. Normalise reactions, provide calm environment, grounding techniques, and PFA. Refer to psychologist if symptoms persist beyond 4 weeks." },
+    { mode:'write', q:"What are the six principles of trauma-informed care?", a:"Safety, trustworthiness and transparency, peer support, collaboration and mutuality, empowerment and choice, and cultural sensitivity. All interactions should minimise re-traumatisation ('secondary trauma')." },
+    { mode:'write', q:"What is the role of the social worker in an SV clinic?", a:"Assess social situation (housing, finances, legal status, family support). Facilitate referrals (legal aid, shelter, education, financial support, protection). Coordinate with Etijah, CARE, and STARS for extended support." },
+    { mode:'mc', q:"What is the legal status of abortion in Egypt?", a:"Illegal except to preserve the life or health of the mother, or sometimes for severe foetal abnormalities. Clinicians must inform SV survivors sensitively of all options without judgement or imposition.", options:["Illegal except to preserve mother's life or health","Legal up to 12 weeks on request","Illegal in all circumstances without exception","Legal only for unmarried women who are survivors of SV"] },
+    { mode:'write', q:"Why is SV data confidentiality non-negotiable?", a:"Breach could endanger the survivor through honour-based violence, destroy community trust in the clinic, and jeopardise legal status. MSF uses a dedicated, access-restricted, encrypted SV database — separate from all other project data." },
+    { mode:'mc', q:"What did MSF Maadi clinic data from 2023 show about SV in Cairo?", a:"1,943 SV cases managed in one year. 59% presented within 72 hours. PEP completion rate 90%. But 30% readmissions and 12% repeated incidents. Social work pathway acceptance was only 3–19%.", options:["1,943 cases; 59% within 72h; 90% PEP completion; 30% readmissions","600 cases; mostly >120 hours; low PEP completion","4,000 cases; majority were men; low follow-up","2,500 cases; mostly post-surgical Palestinians"] },
+    { mode:'mc', q:"What is the projected annual SV caseload for the MSF/EWD clinic?", a:"~3,150 survivors/year (12/day × 22 days × 12 months). Of these: ~2,100 red cases requiring PEP (67%), ~1,050 yellow cases (33%), ~725 potential ANC consultations (23%). Based on 2023 Maadi data.", options:["~3,150/year (12/day × 22 days)","~500/year based on community size","~10,000/year including repeat visits","~1,500/year — half the Maadi caseload"] },
+    { mode:'write', q:"What is a medico-legal certificate (MLC) and when is it offered?", a:"A medical document recording SV examination findings, usable in legal proceedings. Requires patient consent; patient owns it. Offer even if no legal action is planned now — evidence preserves future options. Handle with strict confidentiality." },
+    { mode:'write', q:"What are the specific vulnerabilities of Palestinian SV survivors in Cairo?", a:"No legal protection (especially irregular crossings), different Arabic dialect, complex trauma (war + SV), unreliable embassy support, financial dependency, and possible pre-existing war injuries complicating gynaecological examination." },
+    { mode:'write', q:"What is honour-based violence and what does this mean for your practice?", a:"Violence by family members to restore 'honour' after SV. Never inform family without explicit survivor consent. Always conduct a safety assessment. Safety planning for the survivor — not just the immediate medical care — is critical." },
+    { mode:'write', q:"What family planning methods should be available in the SV/SRH clinic?", a:"All modern methods: oral pills, condoms, injectables, implants (inserted at clinic), IUDs (inserted at clinic), and emergency contraception. Pills collected at validated pharmacy. Informed consent essential throughout." },
+    { mode:'write', q:"What is the referral pathway for SV survivors presenting after 120 hours?", a:"Refer to Etijah (MoU pending mid-2026). Etijah provides: safe space, legal assistance, psychosocial support, protection case management, financial support, and shelter. MSF gives first contact, PFA, and warm handover." },
+    { mode:'write', q:"What does repeat SV exposure data mean for the programme design?", a:"Maadi data: 30% readmissions, 12% repeated incidents. Medical care alone is insufficient. Strong social work, protection referrals, and safe space access (Etijah) are essential to interrupt cycles of repeat violence." },
+    { mode:'write', q:"Why is there no other comprehensive SV care provider in Egypt?", a:"SV care is politically and culturally sensitive. Other actors only offer PEP (UNFPA, STARS) or PEP with minimal MH (Etijah). No organisation provides full clinical SV case management. MSF/EWD restores a unique capacity." },
+    { mode:'mc', q:"What is the one-stop-shop model for SV care?", a:"Medical care, PEP, psychosocial support, and social work referrals all provided in one visit at one location. Reduces barriers and repetition of the trauma story. Critical for populations who face access barriers or stigma.", options:["All SV care in one visit at one location","Surgical + medical care in one hospital","Referral system linking 5 different organisations","A community-based outreach model without a fixed clinic"] },
+    { mode:'write', q:"How should ANC be managed for SV survivors who become pregnant?", a:"Full ANC within the clinic. Inform sensitively about all options (abortion is illegal except to preserve life/health). For delivery: registered → UNHCR/Mersal; unregistered → MSF-identified private hospital with MSF covering costs." }
+  ]
+},
+{
+  id: 'diabetes', title: 'Type 1 Diabetes (T1DM)', icon: '💉', color: '#16a34a',
+  cards: [
+    { mode:'mc', q:"What is the fundamental difference between T1DM and T2DM?", a:"T1DM: autoimmune destruction of beta cells → absolute insulin deficiency, requires insulin for life, typically childhood onset. T2DM: insulin resistance + relative deficiency, adult onset, managed with lifestyle and oral drugs.", options:["T1DM = absolute insulin deficiency (autoimmune); T2DM = insulin resistance","T1DM affects adults; T2DM affects children","T1DM is cured by diet; T2DM requires insulin permanently","T1DM and T2DM have the same treatment — insulin"] },
+    { mode:'write', q:"Why is insulin life-saving — not just helpful — for T1DM?", a:"Without insulin, blood glucose rises uncontrollably → Diabetic Ketoacidosis (DKA) → coma and death, typically within days to weeks. When UNHCR stopped their NCD programme in Dec 2025, 191 children faced this immediate risk." },
+    { mode:'mc', q:"What are the classic signs of Diabetic Ketoacidosis (DKA)?", a:"Polyuria, polydipsia, vomiting, abdominal pain, fruity-smelling breath (acetone), Kussmaul breathing (deep, rapid), and altered consciousness. Medical emergency — requires IV fluids, insulin, and electrolyte correction.", options:["Fruity breath, Kussmaul breathing, vomiting, altered consciousness","Hypoglycaemia, pallor, sweating, loss of consciousness","Fever, rash, joint pain, and elevated CRP","Polyuria only — other symptoms are uncommon in children"] },
+    { mode:'mc', q:"What are the classic symptoms of T1DM in children (the '3 Ps')?", a:"Polyuria (excessive urination), Polydipsia (excessive thirst), Polyphagia (excessive hunger) plus weight loss despite eating, fatigue, and blurred vision. In children also: bedwetting, poor school performance, irritability.", options:["Polyuria, Polydipsia, Polyphagia + weight loss","Fever, rash, joint pain","Hypertension, bradycardia, pallor","Oedema, anaemia, fatigue only"] },
+    { mode:'mc', q:"What blood glucose level confirms a T1DM diagnosis?", a:"Fasting glucose ≥7.0 mmol/L on two occasions, OR random glucose ≥11.1 mmol/L with symptoms, OR HbA1c ≥48 mmol/mol (≥6.5%). In a child with classic symptoms, the diagnosis is usually clinical.", options:["Fasting ≥7.0 mmol/L, or random ≥11.1 mmol/L with symptoms","Fasting ≥10 mmol/L on three occasions","Any glucose >5.5 mmol/L in a child","HbA1c ≥53 mmol/mol only"] },
+    { mode:'write', q:"What is HbA1c and what target should T1DM patients aim for?", a:"Glycated haemoglobin — reflects average blood glucose over the past 2–3 months. Target: <53 mmol/mol (<7%) in most guidelines. Note: unreliable in patients with sickle cell or thalassemia — more common in Sudanese patients." },
+    { mode:'write', q:"Why does MSF use analogue insulins instead of human insulin for these children?", a:"Analogues (e.g., glargine, aspart) have more predictable pharmacokinetics, lower hypoglycaemia risk, and flexible dosing — critical for food-insecure patients with unpredictable meal timing. Aligned with ISPAD and WHO essential medicines guidance." },
+    { mode:'mc', q:"What is the difference between basal and bolus insulin?", a:"Basal (long-acting, e.g., glargine): once daily, no peak, ~24h duration — provides steady background insulin. Bolus (rapid-acting, e.g., aspart): given at mealtimes, onset 10–15 min, duration 3–5h — covers carbohydrate intake.", options:["Basal = once daily background; Bolus = mealtime rapid-acting","Basal = injected into muscle; Bolus = injected into vein","Basal = for adults; Bolus = for children","Basal is the same as regular insulin; Bolus is analogue"] },
+    { mode:'mc', q:"How is mild-moderate hypoglycaemia treated?", a:"Give 15–20g of fast-acting carbohydrates (sugar water, fruit juice, glucose tablets). Recheck blood glucose after 15 minutes. Repeat if still low. For unconscious patients: IV 10% dextrose or IM glucagon.", options:["15–20g fast-acting carbs; recheck in 15 min","Give insulin immediately to stabilise","Administer IV saline and wait for recovery","Give nothing by mouth and call for emergency evacuation"] },
+    { mode:'write', q:"Why are insulin pens preferred over vials for children in resource-limited settings?", a:"Pens allow more accurate dosing (including ½-unit increments), reduce draw-up errors, and are easier to use outside the home. For food-insecure children with unpredictable meals, analogues in pens significantly reduce hypoglycaemia risk." },
+    { mode:'write', q:"What are the cold chain requirements for insulin storage?", a:"Insulin must be stored at 2–8°C. Opened pens last 28 days at room temperature (<25°C). Heat or freezing degrades insulin. IBF manages the cold chain with MSF oversight — requires reliable refrigeration, generator backup, and cold carriers." },
+    { mode:'mc', q:"What are the main long-term complications of poorly controlled T1DM?", a:"Retinopathy (blindness), nephropathy (kidney failure), neuropathy (nerve damage), cardiovascular disease, and poor wound healing. In children, also impaired growth and development. Early good control dramatically reduces risk.", options:["Retinopathy, nephropathy, neuropathy, cardiovascular disease","Obesity, hypertension, liver failure","Anaemia, bone fractures, hearing loss","Seizures, intellectual disability, early puberty"] },
+    { mode:'write', q:"What are the key steps in DKA management?", a:"1) IV fluid resuscitation (0.9% NaCl), 2) IV short-acting insulin infusion, 3) Potassium monitoring and replacement (insulin drives K+ into cells), 4) Monitor glucose/electrolytes/blood gas every 1–2h, 5) Treat precipitating cause. Requires hospital-level care." },
+    { mode:'write', q:"What is ISPAD and why does it guide MSF's T1DM programme?", a:"International Society for Paediatric and Adolescent Diabetes — global authority on childhood diabetes management. MSF's programme aligns with ISPAD guidelines: patient-centred care, analogue insulin, regular monitoring, structured education, psychosocial support." },
+    { mode:'write', q:"How does food insecurity specifically complicate T1DM management in refugee children?", a:"Unpredictable meal timing and quantity makes insulin dosing dangerous. Fixed-dose schedules designed for regular meals cause hypoglycaemia. Analogue insulin (basal-bolus) allows flexible dosing. Nutrition support referrals are essential." },
+    { mode:'mc', q:"How many Sudanese children under 18 are estimated to have T1DM in Egypt?", a:"~1,640 — derived from 0.10% T1DM prevalence (IDF) applied to ~41% under-18 share of ~4M Sudanese migrants. Only 191 were known to UNHCR. The vast majority are unidentified and unregistered.", options:["~1,640 — only 191 were known to UNHCR","~191 — exactly those transferred from UNHCR","~500 — estimated from registered population only","~5,000 — using Egyptian national prevalence data"] },
+    { mode:'write', q:"What should be monitored at each T1DM clinic visit?", a:"Weight/height (growth), capillary blood glucose, symptoms review (hypos, DKA episodes), injection site check, HbA1c every 3 months, psychological wellbeing screen, dietary review, insulin dose adjustment, and foot examination for older adolescents." },
+    { mode:'write', q:"What are the psychosocial challenges specific to adolescents with T1DM?", a:"Hormonal changes cause insulin resistance. Peer pressure to hide the disease, risk-taking behaviour, burnout, depression, and anxiety are common. MSF provides adolescent-specific peer support groups to address these challenges." },
+    { mode:'mc', q:"What is the difference between rapid-acting analogue and regular (short-acting) insulin?", a:"Rapid-acting analogue (aspart, lispro): onset 10–15 min, given with meals. Regular insulin: onset 30–60 min, must be given 30 min before meals. Analogues are more physiological and significantly reduce hypoglycaemia.", options:["Analogue onset 10–15 min (with meals); Regular onset 30–60 min (before meals)","Analogue is for adults; Regular is for children","Analogue is cheaper; Regular is hospital-only","Regular is faster; Analogue takes 2–4 hours to act"] },
+    { mode:'mc', q:"What is insulin glargine and how is it used?", a:"A long-acting basal insulin analogue (brand: Lantus). Onset 1–2h, no significant peak, duration ~24h. Given once daily at the same time each day. Requires cold chain storage (2–8°C).", options:["Long-acting basal analogue; once daily; no peak; 24h duration","Short-acting insulin for mealtime use","An oral diabetes medication for T2DM","A rapid-acting analogue for DKA treatment"] },
+    { mode:'write', q:"What is the MSF Access Campaign's connection to the Egypt T1DM project?", a:"MSF Access advocates for affordable life-saving medicines globally. The Egypt project generates evidence to advocate for reduced insulin prices and increased availability for refugees, and may lead to an Operational Research publication." },
+    { mode:'write', q:"What should T1DM families know about sick-day management?", a:"NEVER stop insulin when ill — the body needs MORE insulin during illness. Check blood glucose more frequently. Watch for DKA signs. Seek care if glucose >14 mmol/L or vomiting persists. These 'sick day rules' are potentially life-saving." },
+    { mode:'write', q:"What are the MSF T1DM programme targets for end of 2026?", a:"300+ patients enrolled (more than doubling the 191 UNHCR handover). At least 90 patients (50%) stably enrolled. No insulin supply ruptures. Mobile clinic operational by Q4 2026. EMR system implemented." },
+    { mode:'write', q:"Why are community leaders essential for T1DM case-finding?", a:"Community leaders are trusted referrers who can identify unregistered children in Sudanese communities. Sensitising them to T1DM symptoms is essential to find the ~1,400+ unidentified cases beyond the original UNHCR cohort." },
+    { mode:'write', q:"What is the PSEC/DTx approach to T1DM patient education?", a:"PSEC (Psycho-Social Education and Counselling) combined with DTx (Digital Therapeutics). Structured sessions covering insulin self-administration, blood glucose monitoring, hypo recognition, dietary guidance, and emotional coping for patients and caretakers." }
+  ]
+}
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let S = {
+  screen: 'home', deck: null, mode: null,
+  allCards: [], currentIndex: 0, isFlipped: false,
+  correctIds: new Set(), wrongThisPass: [],
+  batchSize: 10, batchNum: 0,
+  roundCards: [], roundIndex: 0, roundWrong: [], batchCorrect: [],
+};
+let QS = {  // quiz state
+  cards: [], index: 0, phase: 'question',
+  selected: null, isCorrect: null, correctCount: 0,
+  shuffledOptions: [], dontKnow: false,
+};
+const DEFAULT_DECKS = {};
+function shuffle(arr) {
+  const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── Storage ──
+function initStorage(){
+  DECKS.forEach(d=>{
+    DEFAULT_DECKS[d.id]=JSON.stringify(d.cards);
+    const s=localStorage.getItem('msf_deck_'+d.id);
+    if(s){try{d.cards=JSON.parse(s);}catch(e){}}
+  });
+}
+
+// ══════════════════════════════════════════════
+// RENDER ROUTER
+// ══════════════════════════════════════════════
+const app=document.getElementById('app');
+function render(){
+  if(S.screen==='home') renderHome();
+  else if(S.screen==='mode') renderMode();
+  else if(S.screen==='study') renderStudy();
+  else if(S.screen==='quiz') renderQuiz();
+  else if(S.screen==='complete') renderComplete();
+  else if(S.screen==='list') renderList();
+}
+
+// ── HOME ──
+function renderHome(){
+  app.innerHTML=`<div class="home">
+    <div class="home-header">
+      <div class="msf-badge">MSF OCB</div>
+      <h1>Greater Cairo — Learning Flashcards</h1>
+      <p>Select a deck to study · 25 cards per deck · Four study modes</p>
+    </div>
+    <div class="deck-grid">
+      ${DECKS.map(d=>`<div class="deck-card" onclick="selectDeck('${d.id}')">
+        <div class="deck-icon">${d.icon}</div>
+        <h3>${d.title}</h3>
+        <div class="deck-count">${d.cards.length} cards</div>
+        <div class="deck-bar" style="background:${d.color}"></div>
+      </div>`).join('')}
+    </div></div>`;
+}
+
+// ── MODE SELECT ──
+function renderMode(){
+  const d=S.deck;
+  app.innerHTML=`<div class="mode-screen">
+    <button class="back-btn" onclick="goHome()">← Back to decks</button>
+    <div style="font-size:32px;margin-bottom:12px">${d.icon}</div>
+    <h2>${d.title}</h2>
+    <div class="sub">${d.cards.length} cards · Choose a study mode</div>
+    <button class="mode-btn" onclick="startStudy('full')">
+      <div class="mode-tag" style="color:${d.color}">Full Deck</div>
+      <h3>Study All ${d.cards.length} Cards</h3>
+      <p>Flip through every card. Cards marked wrong go to the end of the queue. Great for first-time learning.</p>
+    </button>
+    <button class="mode-btn" onclick="startStudy('practice')">
+      <div class="mode-tag" style="color:#f59e0b">Practice Mode</div>
+      <h3>10 Cards at a Time</h3>
+      <p>Study 10 at a time. Wrong cards repeat within the batch until you get all 10 right, then move to the next batch.</p>
+    </button>
+    <button class="mode-btn" onclick="startQuiz()">
+      <div class="mode-tag" style="color:#e63329">Quiz Mode</div>
+      <h3>Quiz — Multiple Choice &amp; Write</h3>
+      <p>History &amp; factual cards: pick from four options. Clinical &amp; conceptual cards: type your answer, then compare to the correct response.</p>
+    </button>
+    <button class="mode-btn" onclick="openList()">
+      <div class="mode-tag" style="color:#22c55e">List &amp; Edit</div>
+      <h3>View &amp; Edit All Cards</h3>
+      <p>Questions on the left, answers on the right. Click any cell to edit. Changes save automatically.</p>
+    </button>
+  </div>`;
+}
+
+// ── STUDY (flip cards) ──
+function renderStudy(){
+  const d=S.deck; let card,progress,progressMax,batchHtml='',roundHtml='';
+  if(S.mode==='full'){
+    card=S.allCards[S.currentIndex]; progress=S.currentIndex; progressMax=S.allCards.length;
+  } else {
+    card=S.roundCards[S.roundIndex]; progress=S.batchCorrect.length;
+    progressMax=Math.min(S.batchSize,S.allCards.length-S.batchNum*S.batchSize);
+    const tb=Math.ceil(S.allCards.length/S.batchSize);
+    const bs=S.batchNum*S.batchSize+1, be=Math.min((S.batchNum+1)*S.batchSize,S.allCards.length);
+    batchHtml=`<div class="batch-info"><span>Batch ${S.batchNum+1} of ${tb} · Cards ${bs}–${be}</span></div>`;
+    if(S.roundCards.length<progressMax)
+      roundHtml=`<div class="batch-info" style="margin-top:-8px"><div class="round-badge"><div class="dot"></div>Review round — ${S.roundCards.length} card${S.roundCards.length!==1?'s':''} to master</div></div>`;
+  }
+  const pct=progressMax>0?(progress/progressMax)*100:0;
+  const cn=S.mode==='full'?S.currentIndex+1:S.roundIndex+1, ct=S.mode==='full'?S.allCards.length:S.roundCards.length;
+  app.innerHTML=`<div class="study-screen">
+    <div class="study-top">
+      <button class="back-btn" style="margin-bottom:0" onclick="goMode()">← ${d.title}</button>
+      <div class="progress-label">${cn} / ${ct}</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%;background:${d.color}"></div></div>
+    ${batchHtml}${roundHtml}
+    <div class="card-scene" onclick="flipCard()">
+      <div class="card-inner${S.isFlipped?' flipped':''}" id="card-inner">
+        <div class="card-face card-front">
+          <div class="card-label">Question</div>
+          <div class="card-text">${card.q}</div>
+          <div class="card-hint">Tap to reveal answer</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Answer</div>
+          <div class="card-text">${card.a}</div>
+        </div>
+      </div>
+    </div>
+    <div class="answer-btns${S.isFlipped?' visible':''}" id="answer-btns">
+      <button class="ans-btn wrong" onclick="markCard(false)">✗ &nbsp;Not quite</button>
+      <button class="ans-btn correct" onclick="markCard(true)">✓ &nbsp;Got it</button>
+    </div>
+  </div>`;
+}
+
+function flipCard(){
+  S.isFlipped=true;
+  const i=document.getElementById('card-inner'), b=document.getElementById('answer-btns');
+  if(i)i.classList.add('flipped'); if(b)b.classList.add('visible');
+}
+function markCard(correct){
+  if(S.mode==='full'){
+    if(correct){S.correctIds.add(S.currentIndex);S.currentIndex++;}
+    else{const c=S.allCards.splice(S.currentIndex,1)[0];S.allCards.push(c);}
+    S.isFlipped=false;
+    if(S.currentIndex>=S.allCards.length){S.screen='complete';}
+  } else {
+    const card=S.roundCards[S.roundIndex];
+    if(correct){S.batchCorrect.push(card);} else {S.roundWrong.push(card);}
+    S.roundIndex++; S.isFlipped=false;
+    if(S.roundIndex>=S.roundCards.length){
+      if(S.roundWrong.length>0){S.roundCards=shuffle(S.roundWrong);S.roundIndex=0;S.roundWrong=[];}
+      else{
+        S.batchNum++;
+        if(S.batchNum*S.batchSize>=S.allCards.length){S.correctIds=new Set(S.allCards.map((_,i)=>i));S.screen='complete';}
+        else startBatch();
+      }
+    }
+  }
+  render();
+}
+
+// ── QUIZ MODE ──
+function startQuiz(){
+  S.mode='quiz'; S.screen='quiz';
+  QS.cards=shuffle([...S.deck.cards]);
+  QS.index=0; QS.phase='question'; QS.correctCount=0; QS.selected=null; QS.isCorrect=null; QS.dontKnow=false; clearTimeout(QS._autoTimer);
+  prepQuizCard(); render();
+}
+function prepQuizCard(){
+  const card=QS.cards[QS.index];
+  if(card&&card.mode==='mc'&&card.options){
+    QS.shuffledOptions=shuffle([...card.options]);
+  }
+}
+function renderQuiz(){
+  const d=S.deck; const card=QS.cards[QS.index];
+  if(!card){finishQuiz();return;}
+  const pct=Math.round((QS.index/QS.cards.length)*100);
+  const isMC=card.mode==='mc'&&card.options&&card.options.length>0;
+  let bodyHtml='';
+
+  if(QS.phase==='question'){
+    if(isMC){
+      bodyHtml=`<div class="mc-options">${QS.shuffledOptions.map((opt,i)=>`
+        <button class="mc-btn" onclick="answerMC(${i})">${escHtml(opt)}</button>`).join('')}
+      </div>
+      <button class="mc-dont-know" onclick="dontKnow()">Don't know — show answer</button>`;
+    } else {
+      bodyHtml=`<textarea class="write-area" id="write-input" placeholder="Type your answer here…"></textarea>
+        <div class="write-row">
+          <button class="write-submit" onclick="submitWrite()">Check answer →</button>
+          <button class="dont-know-btn" onclick="dontKnow()">Don't know</button>
+        </div>`;
+    }
+  } else if(QS.dontKnow){
+    // Auto-advance feedback — no self-mark, just show answer and countdown
+    const dur=3;
+    bodyHtml=`<div class="feedback-box reveal-fb">
+      <div class="feedback-label reveal-fb">Answer — moving on…</div>
+      <div class="feedback-text">${card.a}</div>
+    </div>
+    <div class="auto-bar-wrap"><div class="auto-bar" style="--dur:${dur}s"></div></div>
+    <button class="next-btn" onclick="nextQuizCard()" id="next-now-btn">Next now →</button>`;
+  } else {
+    // Normal feedback phase
+    const fbClass=QS.isCorrect?'correct-fb':'wrong-fb';
+    const fbLabel=QS.isCorrect?'✓ Correct':'✗ Not quite';
+    if(isMC){
+      bodyHtml=`<div class="feedback-box ${fbClass}">
+        <div class="feedback-label ${fbClass}">${fbLabel}</div>
+        <div class="feedback-text">${card.a}</div>
+      </div>
+      <button class="next-btn" onclick="nextQuizCard()">${QS.index+1<QS.cards.length?'Next question →':'See results'}</button>`;
+    } else {
+      bodyHtml=`<div class="feedback-box" style="border-color:#2a3f60;background:#0d1929">
+        <div class="feedback-label" style="color:#60a5fa">Model Answer</div>
+        <div class="feedback-text">${card.a}</div>
+      </div>
+      <div class="self-assess">
+        <button class="ans-btn wrong" onclick="selfMark(false)">✗ &nbsp;Not quite</button>
+        <button class="ans-btn correct" onclick="selfMark(true)">✓ &nbsp;Got it</button>
+      </div>`;
+    }
+  }
+
+  app.innerHTML=`<div class="quiz-screen">
+    <div class="study-top">
+      <button class="back-btn" style="margin-bottom:0" onclick="goMode()">← ${d.title}</button>
+      <div class="progress-label">${QS.index+1} / ${QS.cards.length}</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%;background:${d.color}"></div></div>
+    <div class="quiz-question">
+      <div class="quiz-q-label">
+        Question ${QS.index+1}
+        <span class="quiz-type-badge" style="color:${isMC?'#f59e0b':'#60a5fa'}">${isMC?'Multiple choice':'Write answer'}</span>
+      </div>
+      <h3>${card.q}</h3>
+    </div>
+    ${bodyHtml}
+  </div>`;
+
+  if(QS.phase==='question'&&!isMC){
+    const ta=document.getElementById('write-input');
+    if(ta)ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey)submitWrite();});
+  }
+  if(QS.phase==='question'&&isMC){
+    // highlight already-selected if re-rendered
+  }
+}
+function answerMC(idx){
+  const card=QS.cards[QS.index]; const chosen=QS.shuffledOptions[idx];
+  const correct=card.options[0]; QS.isCorrect=(chosen===correct);
+  if(QS.isCorrect)QS.correctCount++;
+  // colour the buttons
+  const btns=document.querySelectorAll('.mc-btn');
+  btns.forEach((b,i)=>{
+    b.disabled=true;
+    if(QS.shuffledOptions[i]===correct)b.classList.add('correct-choice');
+    else if(i===idx)b.classList.add('wrong-choice');
+  });
+  // replace buttons area with feedback below
+  QS.phase='feedback'; QS.selected=idx;
+  setTimeout(()=>render(),400);
+}
+function submitWrite(){
+  const ta=document.getElementById('write-input');
+  if(ta&&ta.value.trim()==='')return;
+  QS.phase='feedback'; QS.isCorrect=null; QS.dontKnow=false; render();
+}
+function selfMark(correct){
+  if(correct)QS.correctCount++; nextQuizCard();
+}
+function dontKnow(){
+  QS.phase='feedback'; QS.isCorrect=false; QS.dontKnow=true; render();
+  // auto-advance after 3s; user can also click "Next now"
+  QS._autoTimer=setTimeout(()=>{ if(QS.dontKnow) nextQuizCard(); }, 3000);
+}
+function nextQuizCard(){
+  clearTimeout(QS._autoTimer);
+  QS.index++; QS.phase='question'; QS.selected=null; QS.isCorrect=null; QS.dontKnow=false;
+  if(QS.index>=QS.cards.length){finishQuiz();}
+  else{prepQuizCard();render();}
+}
+function finishQuiz(){
+  S.screen='complete'; S.correctIds=new Set(QS.cards.map((_,i)=>i));
+  // override score for complete screen
+  app.innerHTML=`<div class="complete-screen">
+    <div class="big-icon">${QS.correctCount===QS.cards.length?'🎉':QS.correctCount/QS.cards.length>=0.7?'👏':'📚'}</div>
+    <h2>${QS.correctCount===QS.cards.length?'Perfect!':QS.correctCount/QS.cards.length>=0.7?'Well done!':'Keep practising!'}</h2>
+    <div class="score">${Math.round(QS.correctCount/QS.cards.length*100)}%</div>
+    <div class="score-sub">${QS.correctCount} of ${QS.cards.length} correct</div>
+    <p>${S.deck.icon} ${S.deck.title} · Quiz Mode</p>
+    <div class="complete-btns">
+      <button class="btn-primary" onclick="startQuiz()">Retry Quiz</button>
+      <button class="btn-secondary" onclick="goMode()">Change Mode</button>
+      <button class="btn-secondary" onclick="goHome()">All Decks</button>
+    </div>
+  </div>`;
+}
+
+// ── COMPLETE (flip modes) ──
+function renderComplete(){
+  const d=S.deck, total=S.allCards.length, correct=S.correctIds.size, pct=Math.round(correct/total*100);
+  app.innerHTML=`<div class="complete-screen">
+    <div class="big-icon">${pct===100?'🎉':pct>=70?'👏':'📚'}</div>
+    <h2>${pct===100?'Perfect!':pct>=70?'Well done!':'Keep practising!'}</h2>
+    <div class="score">${pct}%</div>
+    <div class="score-sub">${correct} of ${total} cards correct</div>
+    <p>${d.icon} ${d.title}</p>
+    <div class="complete-btns">
+      <button class="btn-primary" onclick="startStudy('${S.mode}')">Study Again</button>
+      <button class="btn-secondary" onclick="goMode()">Change Mode</button>
+      <button class="btn-secondary" onclick="goHome()">All Decks</button>
+    </div>
+  </div>`;
+}
+
+// ── LIST & EDIT ──
+function openList(){ S.screen='list'; render(); }
+function renderList(){
+  const d=S.deck; const isEdited=!!localStorage.getItem('msf_deck_'+d.id);
+  app.innerHTML=`<div class="list-view">
+    <div class="list-header">
+      <div class="list-header-left">
+        <button class="back-btn" style="margin-bottom:0" onclick="goMode()">← ${d.icon} ${d.title}</button>
+        <span class="save-status" id="save-status">✓ Saved</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${isEdited?`<button class="reset-btn" onclick="resetDeck('${d.id}')">Reset to defaults</button>`:''}
+        <button class="add-card-btn" onclick="addCard('${d.id}')">+ Add card</button>
+      </div>
+    </div>
+    <div class="list-table">
+      <div class="list-col-header">
+        <span></span><span>Question</span><span>Answer</span><span></span>
+      </div>
+      <div id="card-rows">
+        ${d.cards.length===0
+          ?`<div class="list-empty">No cards — click "+ Add card" to begin.</div>`
+          :d.cards.map((c,i)=>rowHtml(d.id,i,c.q,c.a)).join('')}
+      </div>
+    </div>
+  </div>`;
+  attachListeners();
+}
+function rowHtml(did,idx,q,a){
+  return `<div class="list-row" id="row-${idx}">
+    <div class="list-num">${idx+1}</div>
+    <div class="list-cell q-cell" contenteditable="true" data-deck="${did}" data-idx="${idx}" data-field="q">${escHtml(q)}</div>
+    <div class="list-cell a-cell" contenteditable="true" data-deck="${did}" data-idx="${idx}" data-field="a">${escHtml(a)}</div>
+    <div class="del-cell"><button class="del-btn" data-del-deck="${did}" data-del-idx="${idx}">×</button></div>
+  </div>`;
+}
+function attachListeners(){
+  const table=document.getElementById('card-rows'); if(!table)return;
+  let t;
+  table.addEventListener('input',e=>{
+    const cell=e.target.closest('[data-field]'); if(!cell)return;
+    const deck=DECKS.find(d=>d.id===cell.dataset.deck);
+    const idx=parseInt(cell.dataset.idx);
+    if(deck&&deck.cards[idx])deck.cards[idx][cell.dataset.field]=cell.innerText.trim();
+    clearTimeout(t); t=setTimeout(()=>{persistDeck(cell.dataset.deck);flashSaved();},600);
+  });
+  table.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-del-deck]'); if(!btn)return;
+    deleteCard(btn.dataset.delDeck,parseInt(btn.dataset.delIdx));
+  });
+}
+function flashSaved(){ const el=document.getElementById('save-status'); if(!el)return; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); }
+function addCard(did){
+  const deck=DECKS.find(d=>d.id===did); if(!deck)return;
+  deck.cards.push({q:'New question',a:'New answer'}); persistDeck(did); renderList();
+  setTimeout(()=>{const rows=document.querySelectorAll('.list-row');const last=rows[rows.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'center'});const qc=last.querySelector('.q-cell');if(qc){qc.focus();document.execCommand('selectAll');}}},80);
+}
+function deleteCard(did,idx){
+  const deck=DECKS.find(d=>d.id===did); if(!deck)return;
+  deck.cards.splice(idx,1); persistDeck(did); renderList();
+}
+function persistDeck(did){ const d=DECKS.find(x=>x.id===did); if(d)localStorage.setItem('msf_deck_'+did,JSON.stringify(d.cards)); }
+function resetDeck(did){ if(!confirm('Reset all cards to original defaults? Your edits will be lost.'))return; localStorage.removeItem('msf_deck_'+did); const d=DECKS.find(x=>x.id===did); if(d)d.cards=JSON.parse(DEFAULT_DECKS[did]); renderList(); }
+
+// ── NAVIGATION ──
+function selectDeck(id){ S.deck=DECKS.find(d=>d.id===id); S.screen='mode'; render(); }
+function goHome(){ S.screen='home'; render(); }
+function goMode(){ S.screen='mode'; render(); }
+function startStudy(mode){
+  S.mode=mode; S.screen='study'; S.isFlipped=false; S.correctIds=new Set();
+  if(mode==='full'){ S.allCards=shuffle(S.deck.cards); S.currentIndex=0; S.wrongThisPass=[]; }
+  else { S.allCards=shuffle(S.deck.cards); S.batchNum=0; startBatch(); }
+  render();
+}
+function startBatch(){
+  const start=S.batchNum*S.batchSize;
+  S.roundCards=shuffle(S.allCards.slice(start,start+S.batchSize));
+  S.roundIndex=0; S.roundWrong=[]; S.batchCorrect=[]; S.isFlipped=false;
+}
+
+// ── BOOT ──
+initStorage();
+render();
+</script>
+</body>
+</html>
